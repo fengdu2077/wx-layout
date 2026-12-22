@@ -10,6 +10,12 @@ venv/
 fengdu-preview*.html
 preview-*.html
 
+# 归档的旧版项目（仅本地保留，不上传 GitHub）
+_archive/
+
+# 个人专属主题与本地示例（仅本地保留，不上传 GitHub）
+my-themes/
+
 # 个人/内部资料（仅本地，绝不上传 GitHub）
 internal/
 

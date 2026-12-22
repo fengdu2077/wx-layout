@@ -1,0 +1,1515 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>公众号排版工坊 · Markdown 排版 + 自定义高级语法</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: #f3f4f6;
+    color: #1f2937;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* 顶部工具栏 */
+  header {
+    background: #ffffff;
+    border-bottom: 1px solid #e5e7eb;
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    flex: 0 0 auto;
+  }
+  .brand { font-weight: 800; font-size: 15px; color: #111827; margin-right: 4px; letter-spacing: -0.2px; }
+
+  .mode-switch {
+    display: inline-flex;
+    background: #f3f4f6;
+    padding: 3px;
+    border-radius: 9px;
+    border: 1px solid #e5e7eb;
+  }
+  .mode-btn {
+    border: none;
+    background: transparent;
+    color: #4b5563;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 5px 11px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .mode-btn.active {
+    background: #ffffff;
+    color: #111827;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  }
+
+  select, .btn {
+    font-size: 12.5px;
+    border: 1px solid #d1d5db;
+    background: #ffffff;
+    color: #1f2937;
+    border-radius: 7px;
+    padding: 6px 10px;
+    cursor: pointer;
+    font-weight: 500;
+    line-height: 1.2;
+  }
+  select:hover, .btn:hover { border-color: #9ca3af; background: #f9fafb; }
+  .btn.primary {
+    background: #111827;
+    border-color: #111827;
+    color: #ffffff;
+    font-weight: 700;
+    padding: 6px 14px;
+  }
+  .btn.primary:hover { background: #1f2937; }
+  .btn.soft {
+    background: #f0fdf4;
+    border-color: #a7f3d0;
+    color: #065f46;
+    font-weight: 600;
+  }
+  .btn.soft:hover { background: #dcfce7; }
+
+  .toggle-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    color: #4b5563;
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: #f9fafb;
+    border: 1px solid #e5e7eb;
+    cursor: pointer;
+    user-select: none;
+  }
+  .toggle-chip input { margin: 0; accent-color: #111827; cursor: pointer; }
+  .spacer { flex: 1; }
+  .hidden { display: none !important; }
+
+  /* 内嵌主题下拉选择器（替换突兀横栏，把「我的专属排版」与「官方收录」自然收进同一选择器） */
+  .theme-picker { position: relative; display: inline-block; }
+  .theme-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    border: 1px solid #d1d5db;
+    background: #ffffff;
+    color: #1f2937;
+    border-radius: 7px;
+    padding: 5px 9px 5px 10px;
+    cursor: pointer;
+    font-weight: 600;
+    line-height: 1.25;
+    min-width: 118px;
+    max-width: 240px;
+  }
+  .theme-trigger:hover { border-color: #9ca3af; background: #f9fafb; }
+  .theme-trigger.open { border-color: #0f766e; box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.12); }
+  .theme-trigger-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; text-align: left; }
+  .theme-trigger-dot { width: 6px; height: 6px; border-radius: 50%; background: #0f766e; flex-shrink: 0; }
+  .theme-caret { font-size: 10px; color: #9ca3af; flex-shrink: 0; }
+  .theme-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    width: 300px;
+    max-height: 440px;
+    overflow-y: auto;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 11px;
+    box-shadow: 0 14px 36px rgba(17, 24, 39, 0.14);
+    padding: 6px;
+    z-index: 80;
+  }
+  .tm-group-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 8px 4px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #6b7280;
+  }
+  .tm-group-head.personal { color: #0f766e; }
+  .tm-sep { height: 1px; background: #f3f4f6; margin: 5px 4px; }
+  .tm-item {
+    width: 100%;
+    border: none;
+    background: transparent;
+    border-radius: 7px;
+    padding: 7px 9px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    text-align: left;
+    color: #1f2937;
+    font-size: 12.5px;
+  }
+  .tm-item:hover { background: #f3f4f6; }
+  .tm-item.active { background: #f0fdfa; color: #0f766e; font-weight: 700; }
+  .tm-item-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tm-check { font-size: 12px; color: #0f766e; flex-shrink: 0; }
+  .p-tag {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1.5px 5px;
+    border-radius: 4px;
+    flex-shrink: 0;
+    line-height: 1.2;
+  }
+  .p-tag.md { background: #dcfce7; color: #166534; }
+  .p-tag.module { background: #e0e7ff; color: #3730a3; }
+  .p-tag.local { background: #ccfbf1; color: #0f766e; }
+  .p-src { font-size: 10.5px; color: #9ca3af; font-weight: 500; flex-shrink: 0; }
+  .tm-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 8px 3px;
+    border-top: 1px solid #f3f4f6;
+    margin-top: 4px;
+  }
+  .tm-link {
+    border: none;
+    background: transparent;
+    color: #0f766e;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 2px 4px;
+    border-radius: 4px;
+  }
+  .tm-link:hover { background: #f0fdfa; }
+  .tm-link.muted { color: #6b7280; }
+
+  /* 主编辑/预览双栏 */
+  main { flex: 1; display: flex; min-height: 0; }
+  .pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .pane.left { flex: 0 0 43%; background: #ffffff; border-right: 1px solid #e5e7eb; }
+  .pane.right { flex: 1; background: #eceef1; }
+
+  .pane-bar {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 12px;
+    background: #fafafa;
+    border-bottom: 1px solid #e5e7eb;
+    font-size: 12px;
+    color: #6b7280;
+  }
+  .pane-bar strong { color: #374151; font-weight: 700; }
+  .pane-bar .hint { font-size: 11.5px; color: #9ca3af; }
+  .width-switch {
+    display: inline-flex;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    overflow: hidden;
+    background: #fff;
+  }
+  .width-btn {
+    border: none;
+    background: transparent;
+    padding: 3px 8px;
+    font-size: 11.5px;
+    color: #6b7280;
+    cursor: pointer;
+  }
+  .width-btn.active { background: #111827; color: #fff; }
+
+  #editor {
+    flex: 1;
+    width: 100%;
+    border: none;
+    outline: none;
+    resize: none;
+    padding: 14px 16px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Courier New", monospace;
+    font-size: 13px;
+    line-height: 1.72;
+    color: #111827;
+    background: #ffffff;
+  }
+  #editor.dragover {
+    background: #f0fdf4;
+    box-shadow: inset 0 0 0 2px #10b981;
+  }
+
+  /* 动态可替换信息栏（自动识别当前主题的刊头卡 / 作者栏 / 结尾署名） */
+  .profile-bar {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 7px 14px;
+    background: #fffbeb;
+    border-bottom: 1px solid #fde68a;
+    font-size: 12px;
+  }
+  .profile-bar-label {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #92400e;
+    white-space: nowrap;
+  }
+  .profile-field {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: #ffffff;
+    border: 1px solid #fcd34d;
+    border-radius: 6px;
+    padding: 3px 7px;
+  }
+  .profile-field span {
+    font-size: 11px;
+    color: #92400e;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .profile-field input {
+    border: none;
+    outline: none;
+    background: transparent;
+    font-size: 12px;
+    color: #111827;
+    font-family: inherit;
+    width: 112px;
+    padding: 0;
+  }
+  .profile-field input.wide { width: 190px; }
+
+  /* 右侧预览区 */
+  #titlesBox {
+    flex: 0 0 auto;
+    margin: 12px auto 0;
+    width: min(677px, calc(100% - 28px));
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 10px 14px;
+  }
+  .titles-head { font-size: 11.5px; font-weight: 700; color: #374151; margin-bottom: 6px; }
+  .title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 0;
+    border-top: 1px dashed #e5e7eb;
+    font-size: 12.5px;
+    color: #111827;
+  }
+  .title-row:first-of-type { border-top: none; }
+  .title-idx {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #f3f4f6;
+    color: #374151;
+    font-size: 11px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .title-txt { flex: 1; line-height: 1.45; }
+  .mini-copy {
+    border: 1px solid #e5e7eb;
+    background: #f9fafb;
+    color: #374151;
+    font-size: 11.5px;
+    padding: 3px 8px;
+    border-radius: 5px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .preview-scroll {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    justify-content: center;
+    padding: 12px 14px 20px;
+    overflow: hidden;
+  }
+  #preview {
+    width: 100%;
+    max-width: 677px;
+    height: 100%;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    background: #ffffff;
+    box-shadow: 0 2px 14px rgba(0, 0, 0, 0.06);
+    transition: max-width 0.18s ease;
+  }
+  #preview.mobile { max-width: 390px; }
+
+  /* 底部状态栏 */
+  footer {
+    flex: 0 0 auto;
+    background: #ffffff;
+    border-top: 1px solid #e5e7eb;
+    padding: 5px 14px;
+    font-size: 12px;
+    color: #6b7280;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  #status.ok { color: #059669; font-weight: 600; }
+  #status.warn { color: #b45309; font-weight: 600; }
+  #status.err { color: #dc2626; font-weight: 600; }
+
+  /* 账号设置弹窗 */
+  .modal-mask {
+    position: fixed;
+    inset: 0;
+    background: rgba(17, 24, 39, 0.4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 16px;
+  }
+  .modal {
+    width: 100%;
+    max-width: 440px;
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 18px 20px;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.18);
+  }
+  .modal h3 { margin: 0 0 6px; font-size: 16px; color: #111827; }
+  .modal .sub { margin: 0 0 14px; font-size: 12px; color: #6b7280; line-height: 1.55; }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px; }
+  .field input, .field textarea {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid #d1d5db;
+    border-radius: 7px;
+    font-size: 13px;
+    font-family: inherit;
+    color: #111827;
+  }
+  .field input:disabled, .field textarea:disabled { background: #f3f4f6; color: #9ca3af; }
+  .field .note { font-size: 11px; color: #9ca3af; margin-top: 3px; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+  .theme-desc {
+    font-size: 11.5px;
+    color: #6b7280;
+    max-width: 260px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 860px) {
+    main { flex-direction: column; }
+    .pane.left { flex: 0 0 42%; border-right: none; border-bottom: 1px solid #e5e7eb; }
+    .pane.right { flex: 1; }
+    .theme-desc { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <span class="brand">公众号排版工坊</span>
+
+  <div class="mode-switch" role="tablist">
+    <button class="mode-btn active" id="modeMdBtn" onclick="setMode('md')">Markdown 排版</button>
+    <button class="mode-btn" id="modeModBtn" onclick="setMode('module')">自定义高级语法</button>
+  </div>
+
+  <div class="theme-picker" id="themePicker">
+    <button type="button" class="theme-trigger" id="themeTrigger" onclick="toggleThemeMenu(event)" title="选择排版风格（含我的专属排版）">
+      <span class="theme-trigger-name" id="themeTriggerName">主题</span>
+      <span class="p-tag local hidden" id="themeTriggerBadge">专属</span>
+      <span class="theme-trigger-dot hidden" id="themeTriggerDot" title="你有可用的专属排版"></span>
+      <span class="theme-caret">▾</span>
+    </button>
+    <div class="theme-menu hidden" id="themeMenu" role="listbox"></div>
+  </div>
+  <span class="theme-desc" id="themeDesc"></span>
+
+  <label class="toggle-chip" id="captionWrap" title="当前主题默认图注开关（可临时切换）">
+    <input type="checkbox" id="captionChk" /> 图注
+  </label>
+  <label class="toggle-chip" id="mediaWrap" title="自动识别 > 【图 X】 和 > 【视频】 占位">
+    <input type="checkbox" id="mediaChk" checked /> 图/视频识别
+  </label>
+
+  <button class="btn soft hidden" id="aiPromptBtn" onclick="copyAiPrompt()">复制 AI 排版提示词</button>
+
+  <div class="spacer"></div>
+
+  <button class="btn" onclick="loadSample()">示例</button>
+  <button class="btn" id="importBtn" onclick="triggerImport()">导入 .md</button>
+  <input type="file" id="fileInput" accept=".md,.markdown,.txt" class="hidden" />
+  <button class="btn" onclick="openMyThemes()">我的主题</button>
+  <button class="btn" onclick="openSettings()">我的设置</button>
+  <button class="btn" onclick="downloadHtml()">下载 HTML</button>
+  <button class="btn primary" onclick="copyArticle()">一键复制正文</button>
+</header>
+
+<main>
+  <section class="pane left">
+    <div class="pane-bar">
+      <strong id="editorTitle">标准 Markdown 源稿</strong>
+      <span class="hint" id="editorHint">支持拖入 .md 或直接拖拽/粘贴截图预览</span>
+    </div>
+    <textarea id="editor" spellcheck="false" placeholder="在此粘贴标准 Markdown 文章，或直接拖入 .md 文件..."></textarea>
+  </section>
+
+  <section class="pane right">
+    <div class="pane-bar">
+      <strong>实时预览</strong>
+      <span id="slotBadge" class="hint"></span>
+      <div class="spacer"></div>
+      <div class="width-switch">
+        <button class="width-btn active" id="wDesktopBtn" onclick="setPreviewWidth('desktop')">677px</button>
+        <button class="width-btn" id="wMobileBtn" onclick="setPreviewWidth('mobile')">手机 390px</button>
+      </div>
+    </div>
+    <div id="profileBar" class="profile-bar hidden" aria-label="当前主题可替换信息">
+      <span class="profile-bar-label" id="profileBarLabel">当前主题可填信息</span>
+      <div id="profileBarFields" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;flex:1;min-width:0;"></div>
+      <span style="font-size:11px;color:#b45309;white-space:nowrap;">仅存本地，留空用稿件原文</span>
+    </div>
+    <div id="titlesBox" class="hidden"></div>
+    <div class="preview-scroll">
+      <iframe id="preview" title="公众号排版预览"></iframe>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span id="status">就绪 · 样式由主题锁定，只改内容即可</span>
+  <span id="stats"></span>
+</footer>
+
+<!-- 账号设置弹窗（仅本地 localStorage 保存，零上传） -->
+<div class="modal-mask hidden" id="settingsModal" onclick="if(event.target===this)closeSettings()">
+  <div class="modal">
+    <h3>我的账号设置</h3>
+    <p class="sub">仅保存在你的浏览器本地（不上传服务器）。切换主题时，各主题只读取自己实际用到的字段；没有刊头或名片的主题会自动忽略。</p>
+    <div class="field">
+      <label>公众号名称（用于刊头 / 微信官方名片占位）</label>
+      <input type="text" id="setAccount" placeholder="例如：XX的AI笔记（留空则不显示顶部条）" />
+    </div>
+    <div class="field">
+      <label>期数 / 日期（用于极简刊头行 / 刊头卡）</label>
+      <input type="text" id="setIssue" placeholder="例如：第 56 篇原创文章 或 2026.12" />
+    </div>
+    <div class="field">
+      <label>作者名 / 署名（用于带结尾作者栏的复刻主题）</label>
+      <input type="text" id="setAuthorName" placeholder="例如：风渡（留空则沿用公众号名或稿件原文）" />
+    </div>
+    <div class="field">
+      <label>作者头衔 / 副标（用于带作者卡片的复刻主题）</label>
+      <input type="text" id="setAuthorRole" placeholder="例如：AI 工具观察者" />
+    </div>
+    <div class="field">
+      <label>作者简介（用于带作者卡片的自定义高级语法主题）</label>
+      <textarea id="setBio" rows="2" placeholder="一句话介绍你的公众号定位（生成 AI 提示词时会带上）"></textarea>
+    </div>
+    <div class="note" id="slotHint" style="font-size:12px;color:#059669;"></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeSettings()">取消</button>
+      <button class="btn primary" onclick="saveSettings()">保存并刷新预览</button>
+    </div>
+  </div>
+</div>
+
+<!-- 引擎 -->
+<script src="engine/wx-dom.js"></script>
+<script src="engine/md-parser.js"></script>
+<script src="engine/module-core.js"></script>
+
+<!-- 我的主题弹窗（个人专属/导入主题，仅存本地 localStorage，不上传 GitHub） -->
+<div class="modal-mask hidden" id="themesModal" onclick="if(event.target===this)closeMyThemes()">
+  <div class="modal" style="max-width:520px;">
+    <h3>我的主题（本地管理）</h3>
+    <p class="sub">区分 <strong>官方收录</strong> 与 <strong>个人专属 / 本地导入</strong>。复刻的新主题 `.js` 无需上传到 GitHub，直接在这里导入即可保存在你的浏览器本地。</p>
+    <div style="background:#fffbeb;border:1px solid #fcd34d;border-left:4px solid #f59e0b;border-radius:8px;padding:9px 11px;margin:0 0 12px;font-size:12px;line-height:1.55;color:#92400e;">
+      <strong>⚠️ 复刻提醒：遇到 SVG 无法复刻</strong><br/>
+      这里只能复刻 <strong>HTML/CSS 排版结构</strong>。原文里的定制 SVG（插画、动效、路径文字等）<strong>很有可能带有原作者的个人品牌信息</strong>，请不要照搬复刻，改用 HTML/CSS 组件或替换成你自己的图片。
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;margin:10px 0 12px;">
+      <button class="btn primary" onclick="triggerImportTheme()">+ 导入主题 (.js)</button>
+      <input type="file" id="themeFileInput" accept=".js,text/javascript,application/javascript" class="hidden" />
+      <span style="font-size:11.5px;color:#b45309;">仅导入自己生成或信任来源的主题文件</span>
+    </div>
+    <div id="userThemesList" style="max-height:260px;overflow:auto;border:1px solid #e5e7eb;border-radius:10px;padding:8px;background:#f9fafb;font-size:12.5px;"></div>
+    <div class="note" style="font-size:11.5px;color:#6b7280;margin-top:10px;">
+      开发者个人专属主题与本地复刻示例放入 <code>my-themes/</code> 目录（已 gitignore），运行 <code>python3 build_single.py</code> 时自动生效，不上传 GitHub。
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeMyThemes()">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- 轨道 ①：纯 Markdown 多主题（官方收录） -->
+<script src="themes-md/matcha-minimal.js"></script>
+<script src="themes-md/swiss-mono.js"></script>
+<script src="themes-md/warm-paper.js"></script>
+<script src="themes-md/emerald-lab.js"></script>
+
+<!-- 轨道 ②：:::模块 复刻主题（官方收录） -->
+<script src="themes-replica/cinema-lab.js"></script>
+<script src="themes-replica/radesign-mono.js"></script>
+<script src="themes-replica/blue-editorial.js"></script>
+<script src="themes-replica/green-tech.js"></script>
+<script src="themes-replica/warm-horizontal.js"></script>
+<script src="themes-replica/warm-brown-journal.js"></script>
+
+<!-- 本地个人主题占位：存在 my-themes/ 时由 build_single.py 自动注入（已 gitignore） -->
+<!-- LOCAL_THEMES_SLOT -->
+
+<!-- 示例 -->
+<script src="samples/md-sample.js"></script>
+<script src="samples/replica-samples.js"></script>
+
+<script>
+(function () {
+  "use strict";
+
+  var STORE_KEY = "wx_layout_v2_state";
+  var USER_THEMES_KEY = "wx_layout_v2_user_themes";
+  var state = {
+    mode: "md",
+    mdTheme: "matcha-minimal",
+    modTheme: "cinema-lab",
+    smartMedia: true,
+    captionOverride: {},
+    profile: { accountName: "", issueCount: "", authorName: "", authorRole: "", authorBio: "" },
+    mdDraft: "",
+    modDraft: ""
+  };
+
+  try {
+    var saved = JSON.parse(localStorage.getItem(STORE_KEY) || "{}");
+    if (saved.mode) state.mode = saved.mode;
+    if (saved.mdTheme) state.mdTheme = saved.mdTheme;
+    if (saved.modTheme) state.modTheme = saved.modTheme;
+    if (typeof saved.smartMedia === "boolean") state.smartMedia = saved.smartMedia;
+    if (saved.profile) state.profile = Object.assign(state.profile, saved.profile);
+    if (typeof saved.mdDraft === "string") state.mdDraft = saved.mdDraft;
+    if (typeof saved.modDraft === "string") state.modDraft = saved.modDraft;
+  } catch (e) {}
+
+  var editor = document.getElementById("editor");
+  var preview = document.getElementById("preview");
+  var themeTrigger = document.getElementById("themeTrigger");
+  var themeTriggerName = document.getElementById("themeTriggerName");
+  var themeTriggerBadge = document.getElementById("themeTriggerBadge");
+  var themeTriggerDot = document.getElementById("themeTriggerDot");
+  var themeMenu = document.getElementById("themeMenu");
+  var themeDesc = document.getElementById("themeDesc");
+  var captionWrap = document.getElementById("captionWrap");
+  var captionChk = document.getElementById("captionChk");
+  var mediaWrap = document.getElementById("mediaWrap");
+  var mediaChk = document.getElementById("mediaChk");
+  var aiPromptBtn = document.getElementById("aiPromptBtn");
+  var editorTitle = document.getElementById("editorTitle");
+  var editorHint = document.getElementById("editorHint");
+  var importBtn = document.getElementById("importBtn");
+  var slotBadge = document.getElementById("slotBadge");
+  var titlesBox = document.getElementById("titlesBox");
+  var statusEl = document.getElementById("status");
+  var statsEl = document.getElementById("stats");
+
+  var lastArticleHtml = "";
+  var lastPlainText = "";
+  var renderTimer = null;
+
+  function persist() {
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify({
+        mode: state.mode,
+        mdTheme: state.mdTheme,
+        modTheme: state.modTheme,
+        smartMedia: state.smartMedia,
+        profile: state.profile,
+        mdDraft: state.mdDraft,
+        modDraft: state.modDraft
+      }));
+    } catch (e) {}
+  }
+
+  function setStatus(msg, cls) {
+    statusEl.textContent = msg;
+    statusEl.className = cls || "";
+  }
+
+  function getModSampleFor(themeNameOrLabel) {
+    var list = window.WX_SAMPLES || [];
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].label.indexOf(themeNameOrLabel) >= 0) return list[i].md;
+    }
+    return list[0] ? list[0].md : "";
+  }
+
+  function loadUserThemesStore() {
+    try {
+      var arr = JSON.parse(localStorage.getItem(USER_THEMES_KEY) || "[]");
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) { return []; }
+  }
+  function saveUserThemesStore(arr) {
+    try { localStorage.setItem(USER_THEMES_KEY, JSON.stringify(arr)); } catch (e) {
+      setStatus("保存失败：浏览器本地存储空间不足（可放入 my-themes/ 目录）", "err");
+    }
+  }
+  function evalUserTheme(entry) {
+    var beforeMd = {};
+    WxDom.listMdThemes().forEach(function (t) { beforeMd[t.id] = true; });
+    var beforeMod = {};
+    WX.listThemes().forEach(function (t) { beforeMod[t.name] = true; });
+    var added = null;
+
+    var origRegMd = WxDom.registerMdTheme;
+    var origRegMod = WX.registerTheme;
+    WxDom.registerMdTheme = function (def) {
+      def.source = "user";
+      origRegMd(def);
+      added = { kind: "md", id: def.id, label: def.label || def.id };
+    };
+    WX.registerTheme = function (th) {
+      th.THEME.source = "user";
+      origRegMod(th);
+      added = { kind: "module", id: th.THEME.name, label: th.THEME.label || th.THEME.name };
+    };
+    try {
+      (new Function("window", entry.code))(window);
+    } finally {
+      WxDom.registerMdTheme = origRegMd;
+      WX.registerTheme = origRegMod;
+    }
+    return added;
+  }
+  function restoreUserThemes() {
+    var arr = loadUserThemesStore();
+    arr.forEach(function (entry) {
+      try { evalUserTheme(entry); } catch (e) {}
+    });
+  }
+
+  function appendOptGroup(parent, label, items, getVal, getLabel) {
+    if (!items.length) return;
+    var grp = document.createElement("optgroup");
+    grp.label = label;
+    items.forEach(function (th) {
+      var o = document.createElement("option");
+      o.value = getVal(th);
+      o.textContent = getLabel(th);
+      grp.appendChild(o);
+    });
+    parent.appendChild(grp);
+  }
+
+  function getPersonalThemes() {
+    var list = [];
+    WxDom.listMdThemes().forEach(function (t) {
+      if (t.source && t.source !== "official") {
+        list.push({ kind: "md", id: t.id, label: t.label || t.id, desc: t.desc || "", source: t.source });
+      }
+    });
+    WX.listThemes().forEach(function (t) {
+      if (t.source && t.source !== "official") {
+        list.push({ kind: "module", id: t.name, label: t.label || t.name, desc: "自定义高级语法主题", source: t.source });
+      }
+    });
+    list.sort(function (a, b) {
+      if (a.source !== b.source) return a.source === "local" ? -1 : 1;
+      return 0;
+    });
+    return list;
+  }
+
+  function closeThemeMenu() {
+    if (!themeMenu) return;
+    themeMenu.classList.add("hidden");
+    if (themeTrigger) themeTrigger.classList.remove("open");
+  }
+
+  window.toggleThemeMenu = function (ev) {
+    if (ev && ev.stopPropagation) ev.stopPropagation();
+    if (!themeMenu) return;
+    var opening = themeMenu.classList.contains("hidden");
+    if (opening) {
+      populateThemes();
+      themeMenu.classList.remove("hidden");
+      themeTrigger.classList.add("open");
+    } else {
+      closeThemeMenu();
+    }
+  };
+
+  function makeMenuItem(opts) {
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "tm-item" + (opts.active ? " active" : "");
+    btn.title = opts.title || opts.label;
+    if (opts.tagText) {
+      var tag = document.createElement("span");
+      tag.className = "p-tag " + (opts.tagClass || "md");
+      tag.textContent = opts.tagText;
+      btn.appendChild(tag);
+    }
+    var nm = document.createElement("span");
+    nm.className = "tm-item-name";
+    nm.textContent = opts.label;
+    btn.appendChild(nm);
+    if (opts.suffix) {
+      var sf = document.createElement("span");
+      sf.className = "p-src";
+      sf.textContent = opts.suffix;
+      btn.appendChild(sf);
+    }
+    if (opts.active) {
+      var ck = document.createElement("span");
+      ck.className = "tm-check";
+      ck.textContent = "✓";
+      btn.appendChild(ck);
+    }
+    btn.onclick = function (e) {
+      e.stopPropagation();
+      closeThemeMenu();
+      opts.onPick();
+    };
+    return btn;
+  }
+
+  function populateThemes() {
+    // 校准当前激活主题 ID
+    var curLabel = "";
+    var curSource = "official";
+    if (state.mode === "md") {
+      var curMdObj = WxDom.getMdTheme(state.mdTheme);
+      state.mdTheme = curMdObj.id;
+      curLabel = curMdObj.label || curMdObj.id;
+      curSource = curMdObj.source || "official";
+    } else {
+      var curModObj;
+      try {
+        curModObj = WX.getTheme(state.modTheme);
+      } catch (e) {
+        var firstMod = WX.listThemes()[0];
+        state.modTheme = firstMod ? firstMod.name : "";
+        curModObj = firstMod ? WX.getTheme(state.modTheme) : null;
+      }
+      if (curModObj) {
+        curLabel = curModObj.THEME.label || curModObj.THEME.name;
+        curSource = curModObj.THEME.source || "official";
+      }
+    }
+
+    var personal = getPersonalThemes();
+    if (themeTriggerName) themeTriggerName.textContent = curLabel || "选择主题";
+    var isCurPersonal = curSource !== "official";
+    if (themeTriggerBadge) themeTriggerBadge.classList.toggle("hidden", !isCurPersonal);
+    if (themeTriggerDot) themeTriggerDot.classList.toggle("hidden", isCurPersonal || !personal.length);
+
+    if (!themeMenu) return;
+    themeMenu.innerHTML = "";
+
+    // 第一组：我的专属排版（横跨 Markdown 排版与自定义高级语法）
+    if (personal.length) {
+      var pHead = document.createElement("div");
+      pHead.className = "tm-group-head personal";
+      pHead.textContent = "我的专属排版（" + personal.length + "）";
+      themeMenu.appendChild(pHead);
+      personal.forEach(function (item) {
+        var active = (item.kind === state.mode) &&
+          ((item.kind === "md" && item.id === state.mdTheme) || (item.kind === "module" && item.id === state.modTheme));
+        themeMenu.appendChild(makeMenuItem({
+          label: item.label,
+          active: active,
+          tagText: item.kind === "md" ? "MD" : "高级",
+          tagClass: item.kind,
+          suffix: item.source === "user" ? "导入" : "本地",
+          title: (item.kind === "md" ? "Markdown 排版" : "自定义高级语法") + (item.desc ? " · " + item.desc : ""),
+          onPick: function () { window.useLocalTheme(item.kind, item.id); }
+        }));
+      });
+      var sep = document.createElement("div");
+      sep.className = "tm-sep";
+      themeMenu.appendChild(sep);
+    }
+
+    // 第二组：官方收录（当前模式）
+    var offList = state.mode === "md"
+      ? WxDom.listMdThemes().filter(function (t) { return !t.source || t.source === "official"; })
+      : WX.listThemes().filter(function (t) { return !t.source || t.source === "official"; });
+    var oHead = document.createElement("div");
+    oHead.className = "tm-group-head";
+    oHead.textContent = "官方收录 · " + (state.mode === "md" ? "Markdown 排版" : "自定义高级语法") + "（" + offList.length + "）";
+    themeMenu.appendChild(oHead);
+    offList.forEach(function (th) {
+      var tid = state.mode === "md" ? th.id : th.name;
+      var active = state.mode === "md" ? (tid === state.mdTheme) : (tid === state.modTheme);
+      themeMenu.appendChild(makeMenuItem({
+        label: th.label || tid,
+        active: active,
+        title: th.desc || th.label || tid,
+        onPick: function () {
+          if (state.mode === "md") state.mdTheme = tid;
+          else state.modTheme = tid;
+          populateThemes();
+          updateControlsForTheme();
+          persist();
+          render();
+        }
+      }));
+    });
+
+    // 底部快捷操作
+    var foot = document.createElement("div");
+    foot.className = "tm-foot";
+    var impBtn = document.createElement("button");
+    impBtn.type = "button";
+    impBtn.className = "tm-link";
+    impBtn.textContent = "+ 导入主题 (.js)";
+    impBtn.onclick = function (e) { e.stopPropagation(); closeThemeMenu(); window.triggerImportTheme(); };
+    var mgrBtn = document.createElement("button");
+    mgrBtn.type = "button";
+    mgrBtn.className = "tm-link muted";
+    mgrBtn.textContent = "管理主题";
+    mgrBtn.onclick = function (e) { e.stopPropagation(); closeThemeMenu(); window.openMyThemes(); };
+    foot.appendChild(impBtn);
+    foot.appendChild(mgrBtn);
+    themeMenu.appendChild(foot);
+  }
+
+  function renderPersonalBar() {
+    populateThemes();
+  }
+
+  function renderUserThemesModal() {
+    var box = document.getElementById("userThemesList");
+    var localMd = WxDom.listMdThemes().filter(function (t) { return t.source === "local"; });
+    var localMod = WX.listThemes().filter(function (t) { return t.source === "local"; });
+    var userArr = loadUserThemesStore();
+    var html = [];
+
+    if (localMd.length || localMod.length) {
+      html.push('<div style="font-size:11px;font-weight:700;color:#0f766e;margin:2px 0 6px;">本地专属打包（my-themes/ · 不上传 GitHub）</div>');
+      localMd.forEach(function (t) {
+        var isCur = state.mode === "md" && WxDom.getMdTheme(state.mdTheme).id === t.id;
+        html.push('<div style="display:flex;align-items:center;justify-content:space-between;padding:6px 8px;background:' + (isCur ? '#f0fdfa' : '#fff') + ';border:1px solid ' + (isCur ? '#5eead4' : '#e5e7eb') + ';border-radius:7px;margin-bottom:6px;">' +
+          '<span><strong>' + WxDom.esc(t.label, false) + '</strong> <span style="color:#9ca3af;font-size:11px;">Markdown 排版 · ' + WxDom.esc(t.id, false) + '</span></span>' +
+          (isCur ? '<span style="font-size:11px;font-weight:700;color:#0f766e;padding:2px 6px;">使用中</span>'
+            : '<button class="btn" style="padding:3px 8px;font-size:11.5px;" onclick="useLocalTheme(\'md\',\'' + WxDom.esc(t.id, true) + '\')">使用</button>') + '</div>');
+      });
+      localMod.forEach(function (t) {
+        var isCur = state.mode === "module" && state.modTheme === t.name;
+        html.push('<div style="display:flex;align-items:center;justify-content:space-between;padding:6px 8px;background:' + (isCur ? '#f0fdfa' : '#fff') + ';border:1px solid ' + (isCur ? '#5eead4' : '#e5e7eb') + ';border-radius:7px;margin-bottom:6px;">' +
+          '<span><strong>' + WxDom.esc(t.label, false) + '</strong> <span style="color:#9ca3af;font-size:11px;">自定义高级语法 · ' + WxDom.esc(t.name, false) + '</span></span>' +
+          (isCur ? '<span style="font-size:11px;font-weight:700;color:#0f766e;padding:2px 6px;">使用中</span>'
+            : '<button class="btn" style="padding:3px 8px;font-size:11.5px;" onclick="useLocalTheme(\'module\',\'' + WxDom.esc(t.name, true) + '\')">使用</button>') + '</div>');
+      });
+    }
+
+    html.push('<div style="font-size:11px;font-weight:700;color:#4b5563;margin:6px 0;">浏览器本地导入（localStorage）</div>');
+    if (!userArr.length) {
+      html.push('<div style="padding:12px;text-align:center;color:#9ca3af;">暂未导入个人主题，点上方「+ 导入主题 (.js)」添加</div>');
+    } else {
+      userArr.forEach(function (u, idx) {
+        var isCur = (u.kind === "md" && state.mode === "md" && WxDom.getMdTheme(state.mdTheme).id === u.id) ||
+                    (u.kind === "module" && state.mode === "module" && state.modTheme === u.id);
+        html.push('<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 8px;background:' + (isCur ? '#f0fdfa' : '#fff') + ';border:1px solid ' + (isCur ? '#5eead4' : '#e5e7eb') + ';border-radius:7px;margin-bottom:6px;">' +
+          '<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><strong>' + WxDom.esc(u.label, false) + '</strong> <span style="color:#9ca3af;font-size:11px;">' + (u.kind === "md" ? "Markdown 排版" : "自定义高级语法") + '</span></span>' +
+          '<span style="display:flex;gap:4px;flex-shrink:0;">' +
+          (isCur ? '<span style="font-size:11px;font-weight:700;color:#0f766e;padding:2px 6px;">使用中</span>'
+            : '<button class="btn" style="padding:3px 7px;font-size:11px;" onclick="useLocalTheme(\'' + u.kind + '\',\'' + WxDom.esc(u.id, true) + '\')">使用</button>') +
+          '<button class="btn" style="padding:3px 7px;font-size:11px;" onclick="exportUserTheme(' + idx + ')">导出</button>' +
+          '<button class="btn" style="padding:3px 7px;font-size:11px;color:#b91c1c;" onclick="removeUserTheme(' + idx + ')">删除</button>' +
+          '</span></div>');
+      });
+    }
+    box.innerHTML = html.join("");
+  }
+
+  window.openMyThemes = function () {
+    renderUserThemesModal();
+    document.getElementById("themesModal").classList.remove("hidden");
+  };
+  window.closeMyThemes = function () {
+    document.getElementById("themesModal").classList.add("hidden");
+  };
+  window.triggerImportTheme = function () {
+    document.getElementById("themeFileInput").click();
+  };
+  window.useLocalTheme = function (kind, id) {
+    window.closeMyThemes();
+    if (state.mode !== kind) {
+      if (state.mode === "md") state.mdDraft = editor.value;
+      else state.modDraft = editor.value;
+      state.mode = kind;
+    }
+    var hasCustomSample = false;
+    var themeLabel = id;
+    if (kind === "md") {
+      state.mdTheme = id;
+      hasCustomSample = !!(window.WX_MD_THEME_SAMPLES && window.WX_MD_THEME_SAMPLES[id]);
+      themeLabel = WxDom.getMdTheme(id).label || id;
+      editor.value = state.mdDraft || getMdSampleFor(id);
+    } else {
+      state.modTheme = id;
+      hasCustomSample = !!(window.WX_MOD_THEME_SAMPLES && window.WX_MOD_THEME_SAMPLES[id]);
+      themeLabel = WX.getTheme(id).THEME.label || id;
+      var modMap = window.WX_MOD_THEME_SAMPLES || {};
+      editor.value = state.modDraft || modMap[id] || getModSampleFor(themeLabel);
+    }
+    populateThemes();
+    updateControlsForTheme();
+    persist();
+    render();
+    if (hasCustomSample && editor.value !== ((kind === "md" ? window.WX_MD_THEME_SAMPLES : window.WX_MOD_THEME_SAMPLES)[id])) {
+      setStatus("已切换至「" + themeLabel + "」· 点顶部「示例」可载入该主题完整复刻范本", "ok");
+    }
+  };
+  window.exportUserTheme = function (idx) {
+    var arr = loadUserThemesStore();
+    var u = arr[idx];
+    if (!u) return;
+    var blob = new Blob([u.code], { type: "text/javascript;charset=utf-8" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = u.fileName || (u.id + ".js");
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+  window.removeUserTheme = function (idx) {
+    var arr = loadUserThemesStore();
+    var u = arr[idx];
+    if (!u) return;
+    arr.splice(idx, 1);
+    saveUserThemesStore(arr);
+    if (u.kind === "md") WxDom.unregisterMdTheme(u.id);
+    else WX.unregisterTheme(u.id);
+    if (u.kind === "md" && state.mdTheme === u.id) state.mdTheme = WxDom.listMdThemes()[0].id;
+    if (u.kind === "module" && state.modTheme === u.id) state.modTheme = WX.listThemes()[0].name;
+    populateThemes();
+    updateControlsForTheme();
+    renderUserThemesModal();
+    persist();
+    render();
+    setStatus("已删除个人主题：" + u.label, "ok");
+  };
+
+  var PROFILE_META = {
+    accountName: { label: "公众号名", placeholder: "留空用稿件原文" },
+    issueCount: { label: "期数/日期", placeholder: "如 2026.12" },
+    authorName: { label: "作者署名", placeholder: "如 张三" },
+    authorRole: { label: "作者头衔", placeholder: "如 AI 工具玩家" },
+    authorBio: { label: "作者简介", placeholder: "一句话介绍你的账号", wide: true }
+  };
+
+  /* 自动识别当前主题包含的可替换固定信息字段（兼容官方与用户导入主题） */
+  function detectProfileFields() {
+    var fields = [];
+    var tags = [];
+    function add(key) { if (fields.indexOf(key) < 0) fields.push(key); }
+
+    if (state.mode === "md") {
+      var th = WxDom.getMdTheme(state.mdTheme);
+      var slots = th.slots || {};
+      if (Array.isArray(slots.profileFields)) {
+        return { fields: slots.profileFields, reason: "主题声明字段" };
+      }
+      if (slots.header && slots.header !== "none") {
+        add("accountName");
+        add("issueCount");
+        tags.push("刊头行");
+      }
+      if (slots.footer === "mp_profile") {
+        add("accountName");
+        tags.push("名片位");
+      }
+    } else {
+      var mod = WX.getTheme(state.modTheme);
+      var mSlots = (mod.THEME && mod.THEME.slots) || {};
+      var roles = mod.ROLES || {};
+      if (Array.isArray(mSlots.profileFields)) {
+        return { fields: mSlots.profileFields, reason: "主题声明字段" };
+      }
+      if (roles.issue) {
+        add("accountName");
+        add("issueCount");
+        tags.push("刊头卡");
+      }
+      if (roles.author) {
+        add("authorName");
+        add("authorRole");
+        add("authorBio");
+        tags.push("作者栏");
+      }
+      if (roles.end && mSlots.footer === "end_cta") {
+        add("accountName");
+        tags.push("结尾署名");
+      }
+    }
+    return { fields: fields, reason: tags.join(" + ") };
+  }
+
+  function renderProfileBar() {
+    var bar = document.getElementById("profileBar");
+    var lbl = document.getElementById("profileBarLabel");
+    var box = document.getElementById("profileBarFields");
+    if (!bar || !box) return;
+    var info = detectProfileFields();
+    if (!info.fields.length) {
+      bar.classList.add("hidden");
+      box.innerHTML = "";
+      return;
+    }
+    lbl.textContent = "已识别" + (info.reason ? "「" + info.reason + "」" : "固定信息") + "：";
+    box.innerHTML = "";
+    info.fields.forEach(function (key) {
+      var meta = PROFILE_META[key];
+      if (!meta) return;
+      var wrap = document.createElement("label");
+      wrap.className = "profile-field";
+      var sp = document.createElement("span");
+      sp.textContent = meta.label;
+      var inp = document.createElement("input");
+      inp.type = "text";
+      inp.value = state.profile[key] || "";
+      inp.placeholder = meta.placeholder;
+      if (meta.wide) inp.className = "wide";
+      inp.addEventListener("input", function () {
+        state.profile[key] = inp.value;
+        scheduleRender();
+      });
+      wrap.appendChild(sp);
+      wrap.appendChild(inp);
+      box.appendChild(wrap);
+    });
+    bar.classList.remove("hidden");
+  }
+
+  function updateControlsForTheme() {
+    var isMd = state.mode === "md";
+    document.getElementById("modeMdBtn").classList.toggle("active", isMd);
+    document.getElementById("modeModBtn").classList.toggle("active", !isMd);
+    captionWrap.classList.toggle("hidden", !isMd);
+    mediaWrap.classList.toggle("hidden", !isMd);
+    aiPromptBtn.classList.toggle("hidden", isMd);
+    editorTitle.textContent = isMd ? "标准 Markdown 源稿" : "自定义高级语法源稿（仅修改内容）";
+    editorHint.textContent = isMd
+      ? "支持拖入 .md 或直接拖拽/粘贴截图预览"
+      : "使用高级模块语法（普通 .md 请先点「复制 AI 排版提示词」转换）";
+    importBtn.textContent = isMd ? "导入 .md" : "导入模块稿";
+    importBtn.title = isMd
+      ? "导入标准 Markdown 文章（.md / .txt）"
+      : "仅导入已包含高级语法模块的稿件（普通 Markdown 请切到左侧模式，或先用 AI 转换）";
+    editor.placeholder = isMd
+      ? "在此粘贴标准 Markdown 文章，或直接拖入 .md 文件..."
+      : "请粘贴 AI 生成的高级语法稿件，或点「示例」载入当前主题范本...";
+
+    if (isMd) {
+      var th = WxDom.getMdTheme(state.mdTheme);
+      themeDesc.textContent = th.desc || "";
+      var capVal = (state.captionOverride[th.id] !== undefined)
+        ? state.captionOverride[th.id]
+        : !!th.slots.caption;
+      captionChk.checked = capVal;
+      mediaChk.checked = state.smartMedia;
+      slotBadge.textContent =
+        "刊头:" + (th.slots.header === "none" ? "无" : "极简行") +
+        " · 结尾:" + (th.slots.footer === "mp_profile" ? "官方名片位" : "END线");
+    } else {
+      var mod = WX.getTheme(state.modTheme);
+      var label = mod.THEME.label || mod.THEME.name;
+      themeDesc.textContent = "自定义高级语法主题 · 样式锁死（仅改内容）";
+      var roles = Object.keys(mod.ROLES || {});
+      slotBadge.textContent = "支持模块: " + roles.join(" / ");
+      titlesBox.classList.add("hidden");
+    }
+    renderPersonalBar();
+    renderProfileBar();
+  }
+
+  function renderTitles(list) {
+    if (!list || !list.length || state.mode !== "md") {
+      titlesBox.classList.add("hidden");
+      titlesBox.innerHTML = "";
+      return;
+    }
+    var rows = list.map(function (t, i) {
+      return '<div class="title-row">' +
+        '<span class="title-idx">' + (i + 1) + "</span>" +
+        '<span class="title-txt">' + WxDom.esc(t, false) + "</span>" +
+        '<button class="mini-copy" data-idx="' + i + '">复制标题</button></div>';
+    }).join("");
+    titlesBox.innerHTML =
+      '<div class="titles-head">已自动隔离「备选标题」（复制正文时不会带入）</div>' + rows;
+    titlesBox.classList.remove("hidden");
+    titlesBox.querySelectorAll(".mini-copy").forEach(function (btn) {
+      btn.onclick = function () {
+        var txt = list[Number(btn.getAttribute("data-idx"))];
+        navigator.clipboard.writeText(txt).then(function () {
+          var o = btn.textContent;
+          btn.textContent = "已复制";
+          setTimeout(function () { btn.textContent = o; }, 1200);
+        });
+      };
+    });
+  }
+
+  function render() {
+    var text = editor.value;
+    var pageBg = "#ffffff";
+    var html = "";
+    try {
+      if (state.mode === "md") {
+        state.mdDraft = text;
+        var th = WxDom.getMdTheme(state.mdTheme);
+        pageBg = th.pageBg || "#ffffff";
+        var parsed = WxMd.parse(text, { smartMedia: state.smartMedia });
+        renderTitles(parsed.titleCandidates);
+        var showCap = (state.captionOverride[th.id] !== undefined)
+          ? state.captionOverride[th.id]
+          : !!th.slots.caption;
+        html = th.render(parsed, state.profile, { showCaption: showCap });
+      } else {
+        state.modDraft = text;
+        var mod = WX.getTheme(state.modTheme);
+        pageBg = (mod.THEME.tokens && mod.THEME.tokens.PAGE_BG) || "#ffffff";
+        html = new WX.Engine(mod, state.profile).render(text, state.profile);
+        renderTitles([]);
+      }
+    } catch (e) {
+      setStatus("渲染出错：" + e.message, "err");
+      return;
+    }
+
+    lastArticleHtml = html;
+    persist();
+
+    var doc = '<!doctype html><html><head><meta charset="utf-8"></head>' +
+      '<body style="margin:0;padding:0;background:' + pageBg + ';">' + html + "</body></html>";
+    preview.onload = function () {
+      try { lastPlainText = preview.contentDocument.body.innerText || ""; } catch (e) { lastPlainText = ""; }
+    };
+    preview.srcdoc = doc;
+
+    var leaves = (html.match(/leaf=""/g) || []).length;
+    var imgs = (html.match(/<img /g) || []).length;
+    var localCount = WxDom.countLocalImages(html);
+    var statText = "文本块 " + leaves + " · 图片 " + imgs;
+    if (/<svg[\s>]/i.test(text)) {
+      statText += " · ⚠ 检测到 SVG";
+      setStatus("⚠️ 检测到 SVG：定制 SVG 无法复刻，且可能带有原作者个人品牌信息；这里只能复刻 HTML 排版，请替换为自己的图片或删掉", "warn");
+    } else if (state.mode === "module" && !/^:::[A-Za-z_]/m.test(text) && text.trim()) {
+      setStatus("提示：当前内容不含高级语法模块标记；普通 Markdown 请切到「Markdown 排版」或先点「复制 AI 排版提示词」转换", "warn");
+    } else if (localCount > 0) {
+      statText += " · ⚠ 含 " + localCount + " 张本地预览图";
+      setStatus("预览已更新（注意：含 " + localCount + " 张本地预览图，发文前请后台上传替换）", "warn");
+    } else {
+      setStatus("已渲染 · 样式由主题锁定", "");
+    }
+    statsEl.textContent = statText;
+  }
+
+  function scheduleRender() {
+    clearTimeout(renderTimer);
+    renderTimer = setTimeout(render, 220);
+  }
+
+  /* 全局控制函数 */
+  window.setMode = function (mode) {
+    if (mode === state.mode) return;
+    if (state.mode === "md") state.mdDraft = editor.value;
+    else state.modDraft = editor.value;
+    state.mode = mode;
+    populateThemes();
+    if (mode === "md") {
+      editor.value = state.mdDraft || window.WX_MD_SAMPLE || "";
+    } else {
+      var modLabel = WX.getTheme(state.modTheme).THEME.label;
+      editor.value = state.modDraft || getModSampleFor(modLabel);
+    }
+    updateControlsForTheme();
+    render();
+  };
+
+  function getMdSampleFor(themeId) {
+    var map = window.WX_MD_THEME_SAMPLES || {};
+    return map[themeId] || window.WX_MD_SAMPLE || "";
+  }
+
+  window.loadSample = function () {
+    if (state.mode === "md") {
+      var th = WxDom.getMdTheme(state.mdTheme);
+      var hasCustom = !!(window.WX_MD_THEME_SAMPLES && window.WX_MD_THEME_SAMPLES[th.id]);
+      editor.value = getMdSampleFor(th.id);
+      setStatus(hasCustom ? ("已载入「" + th.label + "」专属复刻示例") : "已载入通用 Markdown 示例", "ok");
+    } else {
+      var modLabel = WX.getTheme(state.modTheme).THEME.label;
+      var modMap = window.WX_MOD_THEME_SAMPLES || {};
+      editor.value = modMap[state.modTheme] || getModSampleFor(modLabel);
+      setStatus("已载入「" + modLabel + "」示例", "ok");
+    }
+    render();
+  };
+
+  window.triggerImport = function () {
+    document.getElementById("fileInput").click();
+  };
+
+  window.setPreviewWidth = function (w) {
+    var isMob = w === "mobile";
+    preview.classList.toggle("mobile", isMob);
+    document.getElementById("wDesktopBtn").classList.toggle("active", !isMob);
+    document.getElementById("wMobileBtn").classList.toggle("active", isMob);
+  };
+
+  window.copyArticle = function () {
+    if (!lastArticleHtml) render();
+    var localCount = WxDom.countLocalImages(lastArticleHtml);
+    WxDom.copyRichHtml(lastArticleHtml, lastPlainText, function (ok, msg) {
+      if (ok && localCount > 0) {
+        setStatus("已复制！提示：含 " + localCount + " 张本地预览图，请在公众号后台手动上传替换", "warn");
+      } else {
+        setStatus(msg, ok ? "ok" : "err");
+      }
+    });
+  };
+
+  window.downloadHtml = function () {
+    if (!lastArticleHtml) render();
+    var doc = '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">' +
+      '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+      "<title>公众号排版导出</title></head>" +
+      '<body style="margin:0;background:#eceef1;padding:24px 0;">' +
+      lastArticleHtml + "</body></html>";
+    var blob = new Blob([doc], { type: "text/html;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "wechat-layout.html";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    setStatus("已下载 HTML 文件", "ok");
+  };
+
+  window.copyAiPrompt = function () {
+    var mod = WX.getTheme(state.modTheme);
+    var label = mod.THEME.label || mod.THEME.name;
+    var roles = Object.keys(mod.ROLES || {}).join("、");
+    var sample = (window.WX_MOD_THEME_SAMPLES && window.WX_MOD_THEME_SAMPLES[state.modTheme]) || getModSampleFor(label);
+    var acct = state.profile.accountName || "【请改成你的公众号名称】";
+    var issue = state.profile.issueCount || "【日期】";
+    var authorName = state.profile.authorName || state.profile.accountName || "【作者署名】";
+    var authorRole = state.profile.authorRole || "【作者头衔】";
+    var bio = state.profile.authorBio || "【作者简介占位】";
+    var draftToAttach = (state.mdDraft || "").trim();
+    var prompt = [
+      "请帮我把下面的文章按「" + label + "」主题排版成 :::模块 Markdown。",
+      "严格要求：",
+      "1. 保留原文全部内容和顺序，绝不代写、扩写、缩写、润色或删句子，只加排版标记。",
+      "2. 只能使用本主题支持的模块：" + roles + "。",
+      "3. 公众号/栏目名填「" + acct + "」，日期/期数填「" + issue + "」，作者署名填「" + authorName + "」，头衔填「" + authorRole + "」，作者简介填「" + bio + "」。",
+      "4. 图片只写 https:// 网址占位；视频位置一律用 :::video 标题|说明。",
+      "5. ⚠️ 遇到定制 SVG 绝对不要照搬复刻（SVG 无法通用编辑，且很可能带有原作者个人品牌信息），只复刻 HTML/CSS 排版结构或留空图片占位。",
+      "6. 只输出排版后的 Markdown 内容（不要加额外解释）。",
+      "",
+      "=== 参考范例（严格照此语法与字段） ===",
+      sample.trim(),
+      "",
+      "=== 请排版以下原文 ===",
+      draftToAttach || "（请在此处粘贴你的 Markdown 文章）"
+    ].join("\n");
+    navigator.clipboard.writeText(prompt).then(
+      function () { setStatus("已复制「" + label + "」AI 排版提示词！贴给任意 AI 即可", "ok"); },
+      function () { setStatus("复制失败，请检查浏览器剪贴板权限", "err"); }
+    );
+  };
+
+  /* 账号设置弹窗 */
+  window.openSettings = function () {
+    document.getElementById("setAccount").value = state.profile.accountName || "";
+    document.getElementById("setIssue").value = state.profile.issueCount || "";
+    document.getElementById("setAuthorName").value = state.profile.authorName || "";
+    document.getElementById("setAuthorRole").value = state.profile.authorRole || "";
+    document.getElementById("setBio").value = state.profile.authorBio || "";
+    var info = detectProfileFields();
+    var hint = "";
+    if (info.fields.length) {
+      hint = "当前主题已识别「" + info.reason + "」，填写后会实时显示在预览上方的快捷栏并同步到预览中。";
+    } else {
+      hint = "当前主题无刊头卡 / 作者栏，切换至带刊头或作者栏的主题时会自动生效。";
+    }
+    document.getElementById("slotHint").textContent = hint;
+    document.getElementById("settingsModal").classList.remove("hidden");
+  };
+  window.closeSettings = function () {
+    document.getElementById("settingsModal").classList.add("hidden");
+  };
+  window.saveSettings = function () {
+    state.profile.accountName = document.getElementById("setAccount").value.trim();
+    state.profile.issueCount = document.getElementById("setIssue").value.trim();
+    state.profile.authorName = document.getElementById("setAuthorName").value.trim();
+    state.profile.authorRole = document.getElementById("setAuthorRole").value.trim();
+    state.profile.authorBio = document.getElementById("setBio").value.trim();
+    persist();
+    renderProfileBar();
+    closeSettings();
+    setStatus("账号设置已保存（仅浏览器本地）", "ok");
+    render();
+  };
+
+  /* 拖拽 .md / 图片 & 粘贴图片 */
+  function insertAtCursor(str) {
+    var start = editor.selectionStart || 0;
+    var end = editor.selectionEnd || 0;
+    var v = editor.value;
+    editor.value = v.slice(0, start) + str + v.slice(end);
+    editor.selectionStart = editor.selectionEnd = start + str.length;
+    scheduleRender();
+  }
+
+  function handleImageFile(file) {
+    var reader = new FileReader();
+    reader.onload = function (ev) {
+      var key = WxDom.addLocalImage(ev.target.result, file.name);
+      var alt = (file.name || "截图").replace(/\.[^.]+$/, "");
+      insertAtCursor("\n![" + alt + "](" + key + ")\n");
+      setStatus("已插入本地预览图「" + alt + "」（正式发文请后台上传替换）", "warn");
+    };
+    reader.readAsDataURL(file);
+  }
+
+  editor.addEventListener("dragover", function (e) {
+    e.preventDefault();
+    editor.classList.add("dragover");
+  });
+  editor.addEventListener("dragleave", function () { editor.classList.remove("dragover"); });
+  function loadTextFile(file) {
+    var r = new FileReader();
+    r.onload = function (ev) {
+      var content = ev.target.result;
+      if (state.mode === "module" && !/^:::[A-Za-z_]/m.test(content)) {
+        setStatus("已拦截：「" + file.name + "」是普通 Markdown（不含高级语法模块），请切到「Markdown 排版」或先点「复制 AI 排版提示词」转换", "warn");
+        return;
+      }
+      editor.value = content;
+      setStatus("已导入文件：" + file.name, "ok");
+      render();
+    };
+    r.readAsText(file, "utf-8");
+  }
+
+  editor.addEventListener("drop", function (e) {
+    e.preventDefault();
+    editor.classList.remove("dragover");
+    var files = e.dataTransfer && e.dataTransfer.files;
+    if (!files || !files.length) return;
+    var f = files[0];
+    if (/^image\//.test(f.type)) {
+      handleImageFile(f);
+    } else {
+      loadTextFile(f);
+    }
+  });
+  editor.addEventListener("paste", function (e) {
+    var items = e.clipboardData && e.clipboardData.items;
+    if (!items) return;
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].type && items[i].type.indexOf("image/") === 0) {
+        e.preventDefault();
+        handleImageFile(items[i].getAsFile());
+        return;
+      }
+    }
+  });
+
+  /* 事件绑定 */
+  document.addEventListener("click", function (e) {
+    var picker = document.getElementById("themePicker");
+    if (picker && !picker.contains(e.target)) closeThemeMenu();
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") closeThemeMenu();
+  });
+  captionChk.onchange = function () {
+    state.captionOverride[state.mdTheme] = captionChk.checked;
+    render();
+  };
+  mediaChk.onchange = function () {
+    state.smartMedia = mediaChk.checked;
+    persist();
+    render();
+  };
+  editor.addEventListener("input", scheduleRender);
+  document.getElementById("fileInput").onchange = function (e) {
+    var f = e.target.files && e.target.files[0];
+    if (f) loadTextFile(f);
+    e.target.value = "";
+  };
+
+  document.getElementById("themeFileInput").onchange = function (e) {
+    var f = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!f) return;
+    var r = new FileReader();
+    r.onload = function (ev) {
+      var code = ev.target.result;
+      try {
+        var meta = evalUserTheme({ code: code });
+        if (!meta) {
+          setStatus("导入失败：未检测到 registerMdTheme / registerTheme 调用", "err");
+          return;
+        }
+        var arr = loadUserThemesStore().filter(function (x) { return !(x.kind === meta.kind && x.id === meta.id); });
+        arr.push({ kind: meta.kind, id: meta.id, label: meta.label, fileName: f.name, code: code });
+        saveUserThemesStore(arr);
+        window.useLocalTheme(meta.kind, meta.id);
+        setStatus("已导入个人主题（仅存本地）：" + meta.label, "ok");
+      } catch (err) {
+        setStatus("导入失败：" + err.message, "err");
+      }
+    };
+    r.readAsText(f, "utf-8");
+  };
+
+  /* 初始化 */
+  restoreUserThemes();
+  populateThemes();
+  if (state.mode === "md") {
+    editor.value = state.mdDraft || window.WX_MD_SAMPLE || "";
+  } else {
+    var lbl = WX.getTheme(state.modTheme).THEME.label;
+    editor.value = state.modDraft || getModSampleFor(lbl);
+  }
+  updateControlsForTheme();
+  render();
+})();
+</script>
+</body>
+</html>
